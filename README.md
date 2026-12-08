@@ -35,7 +35,8 @@ Sur https://share.streamlit.io : *Create app* → dépôt GitHub, branche `main`
 
 ## Recodages
 - Type de structure en 4 classes (Sanitaire, EHPAD, Domicile (SAD), Autres médico-social et habitat) :
-  seule variable de croisement.
+  seule variable de croisement. Les « Autre » précisés USLD ou groupement de coopération sanitaire
+  (GCS) sont rangés en Sanitaire.
 - Département : un seul département ou « Plusieurs départements ».
 - Q6 / Q12 : libellés harmonisés ; « pas de difficultés » (Q6) et « je ne sais pas encore » (Q12) ignorés
   s'ils sont cochés avec des métiers.

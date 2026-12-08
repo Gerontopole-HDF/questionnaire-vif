@@ -274,7 +274,8 @@ with st.sidebar:
             f"- Brouillons exclus : **{report['brouillons']}**\n"
             f"- E-mails masqués dans les réponses : **{report['emails_masques']}**\n"
             f"- Réponses contradictoires corrigées : **{sum(report['anomalies'].values())}** "
-            "(« pas de difficultés » ou « je ne sais pas encore » cochés avec des métiers)"
+            "(« pas de difficultés » ou « je ne sais pas encore » cochés avec des métiers)\n"
+            f"- Structures « Autre » reclassées en Sanitaire (USLD, GCS) : **{report.get('autre_sanitaire', 0)}**"
         )
     if report["manquantes"]:
         st.warning("Questions absentes du fichier : " + ", ".join(report["manquantes"]))
@@ -316,7 +317,7 @@ with tabs[0]:
     top_dept = data["Q2g"].value_counts()
     comp = [
         f"{top_dept.iloc[0] / len(data) * 100:.0f} % interviennent uniquement dans le {top_dept.index[0]}",
-        f"{pct(data['Q1g'] == 'Sanitaire'):.0f} % sont des établissements de santé",
+        f"{pct(data['Q1g'] == 'Sanitaire'):.0f} % relèvent du sanitaire (établissements de santé, USLD, GCS)",
         f"{pct(data['Q3'] == '250 salariés ou plus'):.0f} % comptent 250 salariés ou plus",
         f"{pct(data['Q4'].str.startswith('Direction')):.0f} % des répondants sont en poste de direction",
     ]

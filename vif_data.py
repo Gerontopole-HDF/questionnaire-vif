@@ -61,6 +61,9 @@ Q1_GROUPS = {
     "Service autonomie à domicile (SAD)": "Domicile (SAD)",
 }
 Q1_OTHER = "Autres médico-social et habitat"
+# « Autre » précisé relevant du sanitaire (validé le 08/12/2026) : USLD, groupement de coopération sanitaire
+Q1_OTHER_SANITAIRE = re.compile(
+    r"\bUSLD\b|soins de longue dur[ée]e|coop[ée]ration sanitaire|\bGCS\b", re.I)
 Q1G_ORDER = ["Sanitaire", "EHPAD", "Domicile (SAD)", Q1_OTHER]
 
 # Libellés harmonisés entre Q6 (aujourd'hui) et Q12 (dans 3 ans)
@@ -281,6 +284,9 @@ def recode(d: pd.DataFrame, report: dict) -> None:
     """Applique les recodages validés (en place)."""
     # Type de structure en 4 classes
     d["Q1g"] = d["Q1"].map(lambda v: Q1_GROUPS.get(v, Q1_OTHER) if v else "")
+    sanit = (d["Q1"] == "Autre") & d["Q1_autre"].str.contains(Q1_OTHER_SANITAIRE, regex=True)
+    d.loc[sanit, "Q1g"] = "Sanitaire"
+    report["autre_sanitaire"] = int(sanit.sum())
 
     # Département : un seul, ou « Plusieurs départements »
     def dept_group(v: str) -> str:
