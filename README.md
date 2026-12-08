@@ -45,4 +45,3 @@ Sur https://share.streamlit.io : *Create app* → dépôt GitHub, branche `main`
 ## Règles de lecture
 - Choix multiples : % des répondants à la question (le total dépasse 100 %).
 - Groupes de moins de 10 répondants : effectifs affichés à la place des pourcentages.
-# questionnaire-vif

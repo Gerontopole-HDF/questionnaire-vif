@@ -38,11 +38,8 @@ ORDINAL_COLORS = {
     "Q13": [BLUE, GREY, GREY_L],
     "Q16": [BLUE, BLUE_L, RED_L, GREY_L],
     "Q10": [BLUE, "#4E9A6B", "#8E6BB0", "#E08E2B", GREY_L],
-}
-# Barres divergentes : (négatif du plus fort au plus faible, neutre, positif du plus faible au plus fort, à part)
-DIVERGING = {
-    "Q8": (["Pas du tout", "Plutôt non"], "Partiellement", ["Plutôt oui", "Tout à fait"], "Ne sait pas"),
-    "Q11": (["Diminuer"], "Rester globalement stables", ["Augmenter", "Fortement augmenter"], "Je ne sais pas"),
+    "Q8": [BLUE, BLUE_L, "#F3D3A6", RED_L, RED, GREY_L],
+    "Q11": [BLUE, BLUE_L, "#F3D3A6", RED_L, GREY_L],
 }
 
 
@@ -104,56 +101,6 @@ def stacked(d: pd.DataFrame, qid: str, by: str | None = None, height: int = 26) 
     text = base.mark_text(color="#222", fontSize=11).encode(
         x=alt.X("sum(%):Q", stack="normalize", bandPosition=0.5), text="txt:N", detail="Modalité:N")
     return (bars + text).properties(height=alt.Step(height + 8 if by else height + 14))
-
-
-def diverging(d: pd.DataFrame, qid: str, by: str | None = None) -> tuple[alt.Chart, pd.DataFrame]:
-    """Barre divergente centrée sur la modalité neutre ; la modalité « ne sait pas » est mise à part."""
-    neg, neutral, pos, aside = DIVERGING[qid]
-    if by:
-        tab = V.crosstab(d, qid, by)
-    else:
-        c, n = V.counts(d, qid)
-        tab = c.assign(Groupe="Ensemble", n=n)
-    rows, aside_rows = [], []
-    for g, sub in tab.groupby("Groupe"):
-        n = int(sub["n"].iloc[0])
-        pct = dict(zip(sub["Modalité"], sub["%"]))
-        eff = dict(zip(sub["Modalité"], sub["Effectif"]))
-        label = f"{g} (n={n})"
-        half = pct.get(neutral, 0) / 2
-        x = -half
-        for m in reversed(neg):  # du plus faible au plus fort, vers la gauche
-            p = pct.get(m, 0)
-            rows.append(dict(Ligne=label, Modalité=m, x=x - p, x2=x, p=p, e=eff.get(m, 0), n=n))
-            x -= p
-        rows.append(dict(Ligne=label, Modalité=neutral, x=-half, x2=half, p=pct.get(neutral, 0),
-                         e=eff.get(neutral, 0), n=n))
-        x = half
-        for m in pos:
-            p = pct.get(m, 0)
-            rows.append(dict(Ligne=label, Modalité=m, x=x, x2=x + p, p=p, e=eff.get(m, 0), n=n))
-            x += p
-        aside_rows.append(dict(Groupe=g, n=n, **{aside: f"{eff.get(aside, 0)} ({pct.get(aside, 0):.0f} %)"}))
-    f = pd.DataFrame(rows)
-    f["mid"] = (f["x"] + f["x2"]) / 2
-    f["txt"] = [(f"{p:.0f}" if n >= SMALL_N else f"{e}") if p >= 6 else "" for p, n, e in zip(f["p"], f["n"], f["e"])]
-    domain = neg + [neutral] + pos
-    colors = [RED, RED_L][-len(neg):] + [GREY_L] + [BLUE_L, BLUE][: len(pos)]
-    order_rows = sorted(f["Ligne"].unique(), key=lambda x: next((i for i, g in enumerate(Q1G_ORDER) if x.startswith(g)), 99))
-    lo, hi = min(f["x"].min() - 5, -10), max(f["x2"].max() + 5, 10)
-    base = alt.Chart(f).encode(y=alt.Y("Ligne:N", sort=order_rows, title=None,
-                                       axis=alt.Axis(labelLimit=260, labelFontSize=12)))
-    bars = base.mark_bar().encode(
-        x=alt.X("x:Q", title="% des répondants (gauche : négatif · droite : positif)",
-                scale=alt.Scale(domain=[lo, hi]), axis=alt.Axis(labelExpr="abs(datum.value)")),
-        x2="x2:Q",
-        color=alt.Color("Modalité:N", scale=alt.Scale(domain=domain, range=colors),
-                        legend=alt.Legend(orient="bottom", title=None)),
-        tooltip=["Ligne", "Modalité", alt.Tooltip("e:Q", title="Effectif"), alt.Tooltip("p:Q", title="%", format=".1f")],
-    )
-    text = base.mark_text(fontSize=11, color="#222").encode(x="mid:Q", text="txt:N")
-    rule = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color="#555").encode(x="x:Q")
-    return (bars + rule + text).properties(height=alt.Step(34)), pd.DataFrame(aside_rows)
 
 
 def dumbbell(d: pd.DataFrame) -> alt.Chart:
@@ -359,7 +306,7 @@ if df.empty:
 N = len(df)
 small_warning(N)
 
-tabs = st.tabs(["Vue d'ensemble", "Profil", "Recrutement", "Compétences", "Formation", "Verbatims", "Données"])
+tabs = st.tabs(["Vue d'ensemble", "Profil", "Recrutement", "Compétences", "Formation", "Verbatims"])
 
 # ---------------------------------------------------------------------------
 # Vue d'ensemble
@@ -489,24 +436,20 @@ with tabs[2]:
 
     st.divider()
     header("Q11", N)
-    ch, aside = diverging(df, "Q11")
-    show(ch)
-    ch, aside_g = diverging(df, "Q11", by="Q1g")
-    show(ch)
-    st.caption("« Je ne sais pas », non représenté : " + " · ".join(
-        f"{r['Groupe']} {r['Je ne sais pas']}" for _, r in pd.concat([aside, aside_g]).iterrows()))
+    show(stacked(df, "Q11"))
+    show(stacked(df, "Q11", by="Q1g"))
+    st.caption(f"Selon le type de structure. Pour les groupes de moins de {SMALL_N} répondants, "
+               "les segments indiquent l'effectif et non le pourcentage.")
 
 # ---------------------------------------------------------------------------
 # Compétences
 # ---------------------------------------------------------------------------
 with tabs[3]:
-    header("Q8", N, "« Partiellement » est placé au centre")
-    ch, aside = diverging(df, "Q8")
-    show(ch)
-    ch, aside_g = diverging(df, "Q8", by="Q1g")
-    show(ch)
-    st.caption("« Ne sait pas », non représenté : " + " · ".join(
-        f"{r['Groupe']} {r['Ne sait pas']}" for _, r in pd.concat([aside, aside_g]).iterrows()))
+    header("Q8", N)
+    show(stacked(df, "Q8"))
+    show(stacked(df, "Q8", by="Q1g"))
+    st.caption(f"Selon le type de structure. Pour les groupes de moins de {SMALL_N} répondants, "
+               "les segments indiquent l'effectif et non le pourcentage.")
 
     st.divider()
     c, n = V.counts(df, "Q9")
@@ -598,18 +541,3 @@ with tabs[5]:
         v = v[v["Réponse"].str.contains(search, case=False, regex=False)]
     st.caption(f"{len(v)} réponses")
     st.dataframe(v, hide_index=True, width="stretch")
-
-# ---------------------------------------------------------------------------
-# Données
-# ---------------------------------------------------------------------------
-with tabs[6]:
-    cols_out = ["Q1g", "Q2g"] + [c for c in df.columns if c.startswith("Q") and c not in ("Q1g", "Q2g")]
-    out = df[cols_out]
-    st.caption("Données nettoyées et recodées (sans détails de soumission ni nom de structure). "
-               "Q1g et Q2g : type de structure et département regroupés.")
-    st.dataframe(out, hide_index=True, width="stretch")
-    st.download_button("Télécharger la sélection (CSV)", out.to_csv(index=False, sep=";").encode("utf-8-sig"),
-                       file_name="vif_selection.csv", mime="text/csv")
-    with st.expander("Libellés complets des questions"):
-        st.dataframe(pd.DataFrame({"Code": list(LABEL), "Question": list(LABEL.values())}),
-                     hide_index=True, width="stretch")
