@@ -1,0 +1,21 @@
+# Données du questionnaire : jamais dans le dépôt
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.ods
+*.parquet
+donnees/
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Streamlit (secrets éventuels)
+.streamlit/secrets.toml
+
+# Document d'analyse contenant des résultats chiffrés (hors dépôt par défaut)
+Proposition_representations.md
