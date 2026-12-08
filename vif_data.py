@@ -314,6 +314,24 @@ def recode(d: pd.DataFrame, report: dict) -> None:
     d["Q16"] = d["Q16"].replace(Q16_MERGE)
 
 
+def q1_mapping(d: pd.DataFrame) -> pd.DataFrame:
+    """Correspondance catégorie regroupée → type de structure déclaré (Q1), avec effectifs.
+
+    Les « Autre » sont détaillés selon qu'ils ont été reclassés ou non, sans reprendre le
+    texte libre (qui peut contenir le nom d'une structure).
+    """
+    s = d.loc[d["Q1"] != ""]
+    autre = s["Q1"] == "Autre"
+    sanit = autre & (s["Q1g"] == "Sanitaire")
+    label = s["Q1"].where(~autre, "Autre (non reclassé)")
+    label = label.where(~sanit, "Autre précisé : USLD ou groupement de coopération sanitaire (GCS)")
+    t = (pd.DataFrame({"Catégorie": s["Q1g"], "Type de structure déclaré (Q1)": label})
+         .value_counts().rename("Répondants").reset_index())
+    t["_c"] = t["Catégorie"].map({g: i for i, g in enumerate(Q1G_ORDER)})
+    t["_a"] = t["Type de structure déclaré (Q1)"].str.startswith("Autre")
+    return t.sort_values(["_c", "_a", "Répondants"], ascending=[True, True, False]).drop(columns=["_c", "_a"])
+
+
 def family_of(qid: str, modality: str) -> str:
     for fam, items in FAMILIES.get(qid, {}).items():
         if modality in items:

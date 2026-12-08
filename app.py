@@ -372,9 +372,8 @@ with tabs[1]:
         c, n = V.counts(df, "Q1")
         header("Q1", n)
         show(hbar(c, label_limit=240))
-        g, _ = V.counts(df, "Q1g")
-        st.caption("Regroupement utilisé pour les filtres et les croisements : "
-                   + " · ".join(f"{m} ({e})" for m, e in zip(g["Modalité"], g["Effectif"])))
+        st.markdown("**Catégories utilisées pour les filtres et les croisements**")
+        st.dataframe(V.q1_mapping(df), hide_index=True, width="stretch")
         others(df, "Q1")
     with b:
         st.markdown("**Q2 · Départements d'intervention**")
